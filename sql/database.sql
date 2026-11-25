@@ -277,7 +277,7 @@ insert into public.desks (nombre, zona, pos_x, pos_y) values
     ('RMU1', 'Sala RMU',    200, 640),
     ('RMU2', 'Sala RMU',    300, 640),
     ('RMU3', 'Sala RMU',    400, 640),
-    ('rmu4', 'Sala RMU',    450, 640),
+    ('RMU4', 'Sala RMU',    450, 640),
     ('RMU5', 'Sala RMU',    500, 640),
     ('RMU6', 'Sala RMU',    600, 640),
     ('RMU7', 'Sala RMU',    700, 640)

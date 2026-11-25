@@ -3,7 +3,7 @@
 -- Ejecutar en: Supabase Dashboard -> SQL Editor -> New query
 -- Seguro de re-ejecutar.
 --   D7   -> reserva propia solo de acalvo@iom.int y jleiba@iom.int
---   rmu4 -> reserva propia solo de acalvo@iom.int, jleiba@iom.int y gpoulson@iom.int
+--   RMU4 -> reserva propia solo de acalvo@iom.int, jleiba@iom.int y gpoulson@iom.int
 -- La app muestra estos escritorios en rojo (ocupado, sin nombre) al resto de
 -- usuarios. Este trigger evita que se puedan reservar insertando directamente.
 -- Los administradores pueden reservarlos "en nombre de" cualquier persona,
@@ -21,7 +21,7 @@ where not exists (
 );
 
 insert into public.desks (nombre, zona, pos_x, pos_y)
-select 'rmu4', 'Sala RMU', 450, 640
+select 'RMU4', 'Sala RMU', 450, 640
 where not exists (
     select 1 from public.desks where lower(trim(nombre)) = 'rmu4'
 );
@@ -85,6 +85,6 @@ create trigger enforce_desk_email_restriction
   for each row execute function public.enforce_desk_email_restriction();
 
 -- ============================================================================
--- LISTO. D7 y rmu4 quedan bloqueados en BD para cualquier otro correo,
+-- LISTO. D7 y RMU4 quedan bloqueados en BD para cualquier otro correo,
 -- salvo cuando la reserva la crea un admin desde el panel.
 -- ============================================================================

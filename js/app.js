@@ -24,6 +24,8 @@
 
   // Escritorios con acceso restringido por correo. La interfaz los muestra
   // como ocupados (sin nombre) a quien no está en la lista; la BD lo valida.
+  // Las claves van en minúsculas porque se comparan con el nombre normalizado
+  // (el texto visible es D7 / RMU4).
   const DESK_EMAIL_RESTRICTIONS = {
     d7: ['acalvo@iom.int', 'jleiba@iom.int'],
     rmu4: ['acalvo@iom.int', 'jleiba@iom.int', 'gpoulson@iom.int']
