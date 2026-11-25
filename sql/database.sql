@@ -263,6 +263,7 @@ insert into public.desks (nombre, zona, pos_x, pos_y) values
     ('D4',   'Área común',  400, 100),
     ('D5',   'Área común',  500, 100),
     ('D6',   'Área común',  600, 100),
+    ('D7',   'Área común',  700, 100),
     ('D8',   'Área común',  200, 220),
     ('D9',   'Área común',  300, 220),
     ('D10',  'Área común',  400, 220),
@@ -276,6 +277,7 @@ insert into public.desks (nombre, zona, pos_x, pos_y) values
     ('RMU1', 'Sala RMU',    200, 640),
     ('RMU2', 'Sala RMU',    300, 640),
     ('RMU3', 'Sala RMU',    400, 640),
+    ('rmu4', 'Sala RMU',    450, 640),
     ('RMU5', 'Sala RMU',    500, 640),
     ('RMU6', 'Sala RMU',    600, 640),
     ('RMU7', 'Sala RMU',    700, 640)

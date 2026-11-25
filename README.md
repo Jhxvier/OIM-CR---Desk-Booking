@@ -25,6 +25,10 @@ Sistema interno de reserva de escritorios de oficina para la **Organización Int
   - **Días flotantes**: se muestran en amarillo y se pueden reservar normalmente.
   - Ambos se gestionan desde el panel admin (alta individual, carga masiva y borrado).
 - **Límite de 1 reserva por día por correo**: aplica también a las reservas creadas por un admin a nombre de otra persona. Personas distintas pueden reservar el mismo día.
+- **Escritorios restringidos por correo**:
+  - `D7`: solo `acalvo@iom.int` y `jleiba@iom.int`.
+  - `rmu4`: solo `acalvo@iom.int`, `jleiba@iom.int` y `gpoulson@iom.int`.
+  - Para cualquier otro correo se muestran en rojo como **ocupados**, sin revelar el nombre. La regla aplica a las reservas propias desde la app; los administradores pueden reservar esos espacios **en nombre de cualquier persona** desde el panel.
 - **Mis reservas**: muestra solo las reservas de la semana visible. En semanas pasadas no aparece el botón Cancelar.
 - **LIMPIAR**: quita la selección azul y cancela las reservas propias de la semana visible, previa confirmación.
 
@@ -85,7 +89,8 @@ Sistema interno de reserva de escritorios de oficina para la **Organización Int
     ├── migration-special-days.sql         # Feriados y días flotantes 2027
     ├── migration-reservation-limits.sql   # Límite diario por correo
     ├── migration-admin-reservations.sql   # ID del beneficiario y límite por admin
-    └── migration-month-window.sql         # Ventana de reservas por mes
+    ├── migration-month-window.sql         # Ventana de reservas por mes
+    └── migration-desk-email-restrictions.sql # D7 y rmu4 restringidos por correo
 ```
 
 ## Configuración desde cero (para otro desarrollador)
@@ -98,6 +103,7 @@ Sistema interno de reserva de escritorios de oficina para la **Organización Int
    2. `migration-reservation-limits.sql`
    3. `migration-admin-reservations.sql`
    4. `migration-month-window.sql`
+    5. `migration-desk-email-restrictions.sql`
 5. En **Authentication → Providers**, habilita email y desactiva la confirmación de registro (SMTP configurado para envío de códigos desde `ictcostaricasupport@gmail.com`).
 6. En **Authentication → URL Configuration**: Site URL y Redirect URLs deben apuntar tanto a `http://127.0.0.1:5500` (desarrollo) como a la URL de GitHub Pages (producción).
 7. La anon key es pública por diseño: la seguridad queda cubierta por las políticas RLS.

@@ -22,6 +22,27 @@
 
   const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
 
+  // Escritorios con acceso restringido por correo. La interfaz los muestra
+  // como ocupados (sin nombre) a quien no está en la lista; la BD lo valida.
+  const DESK_EMAIL_RESTRICTIONS = {
+    d7: ['acalvo@iom.int', 'jleiba@iom.int'],
+    rmu4: ['acalvo@iom.int', 'jleiba@iom.int', 'gpoulson@iom.int']
+  };
+
+  function emailNormalizado(value) {
+    return String(value || '').toLowerCase().trim();
+  }
+
+  function correosPermitidosParaDesk(desk) {
+    return DESK_EMAIL_RESTRICTIONS[emailNormalizado(desk?.nombre)] || null;
+  }
+
+  function usuarioPuedeReservarDesk(desk) {
+    const permitidos = correosPermitidosParaDesk(desk);
+    if (!permitidos) return true;
+    return permitidos.includes(emailNormalizado(user?.email));
+  }
+
   function toISODate(d) {
     const y = d.getFullYear();
     const m = String(d.getMonth() + 1).padStart(2, '0');
@@ -339,6 +360,7 @@
           const obligatorio = esp?.tipo === 'obligatorio';
           const flotante = esp?.tipo === 'flotante';
           const key = clave(day.iso, desk.id);
+          const sinPermiso = !usuarioPuedeReservarDesk(desk);
 
           const btn = document.createElement('button');
           btn.type = 'button';
@@ -351,14 +373,14 @@
             btn.textContent = 'FERIADO';
             btn.title = `Feriado obligatorio: ${esp.descripcion || ''}`;
           } else {
-            if (res) btn.classList.add('taken');
+            if (res || sinPermiso) btn.classList.add('taken');
             else if (esPasado) btn.classList.add('past');
             else if (selected.has(key)) btn.classList.add('selected');
             else btn.classList.add('available');
 
             // El amarillo solo se aplica si no está ocupada ni es pasada.
             // Si está seleccionada, el azul de .selected prevalece.
-            if (flotante && !res && !esPasado) {
+            if (flotante && !res && !sinPermiso && !esPasado) {
               btn.classList.add('floating');
               if (esp.descripcion) {
                 btn.title = `Día flotante: ${esp.descripcion} — se puede reservar`;
@@ -371,6 +393,12 @@
               who.className = 'cell-who';
               who.textContent = res.user_nombre || res.user_email;
               btn.appendChild(who);
+            } else if (sinPermiso) {
+              // Occupado "virtual": se pinta en rojo como reservado por un
+              // correo autorizado, pero sin revelar el nombre.
+              btn.disabled = true;
+              btn.title = 'Ocupado';
+              btn.setAttribute('aria-label', `${desk.nombre} ocupado`);
             } else if (esPasado) {
               btn.title = 'Fecha pasada';
             } else {
@@ -440,6 +468,19 @@
       return;
     }
 
+    // Los escritorios restringidos no deben poder reservarse aunque el
+    // navegador haya manipulado la selección.
+    const sinAcceso = Array.from(selected)
+      .map((key) => allDesks.find((d) => d.id === key.split('|')[1]))
+      .filter((desk) => desk && !usuarioPuedeReservarDesk(desk));
+    if (sinAcceso.length) {
+      panelAlert(
+        'danger',
+        `No tienes acceso a ${sinAcceso.map((d) => d.nombre).join(', ')}. Esos escritorios están reservados.`
+      );
+      return;
+    }
+
     // Validar límite: 1 reserva por día a nombre del usuario actual.
     // Aplica también a los admins cuando reservan para sí mismos
     // (los admins solo pueden excederse cuando reservan a nombre de otros
@@ -495,6 +536,8 @@
         message = 'Solo puedes reservar 1 escritorio por día a tu nombre. Quita la selección extra.';
       } else if (message.includes('Reservas solo están abiertas')) {
         message = 'Solo se puede reservar para el mes actual. A partir del día 25 se habilita el mes siguiente.';
+      } else if (message.includes('no está disponible para este correo')) {
+        message = 'Uno de los escritorios seleccionados no está disponible para tu correo.';
       }
       panelAlert('danger', message);
       return;
