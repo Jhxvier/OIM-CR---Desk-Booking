@@ -27,10 +27,10 @@ Sistema interno de reserva de escritorios de oficina para la **Organización Int
   - Diciembre 2026: **01 Abolición del Ejército** y **25 Día de Navidad** como feriados obligatorios.
 - **Límite de 1 reserva por día por correo**: aplica también a las reservas creadas por un admin a nombre de otra persona. Personas distintas pueden reservar el mismo día.
 - **Escritorios restringidos por correo**:
-  - `D1`: solo administradores, `wrojas@iom.int`, `rjenkins@iom.int` y `samejia@iom.int`. La regla también aplica cuando un admin reserva en nombre de alguien.
-  - `D7`: solo `acalvo@iom.int` y `jleiba@iom.int`.
-  - `RMU4`: solo `acalvo@iom.int`, `jleiba@iom.int` y `gpoulson@iom.int`.
-  - Para cualquier otro correo se muestran en rojo como **ocupados**, sin revelar el nombre. En `D7`/`RMU4` la regla aplica solo a reservas propias desde la app y los administradores pueden asignarlos a cualquier persona. En `D1` la regla también aplica al beneficiario: un admin solo puede asignarlo a un administrador o a William, Sandro o Rodolfo.
+  - `D1`: solo administradores, `wrojas@iom.int`, `rjenkins@iom.int` y `samejia@iom.int`.
+  - `D7`: solo administradores.
+  - `RMU4`: solo administradores y `gpoulson@iom.int`.
+  - Para cualquier otro correo se muestran en rojo como **ocupados**, sin revelar el nombre. Los administradores no ven ese bloqueo en la cuadrícula y pueden reservar los tres para sí mismos. Desde el panel, un admin puede asignar cualquiera de los tres a cualquier persona.
 - **Mis reservas**: muestra solo las reservas de la semana visible. En semanas pasadas no aparece el botón Cancelar.
 - **LIMPIAR**: quita la selección azul y cancela las reservas propias de la semana visible, previa confirmación.
 
@@ -95,7 +95,7 @@ Sistema interno de reserva de escritorios de oficina para la **Organización Int
     ├── migration-desk-email-restrictions.sql # D1, D7 y RMU4 restringidos por correo
     ├── migration-rmu4-uppercase.sql         # Mostrar RMU4 en mayúsculas
     ├── migration-special-days-2026-december.sql # Feriados obligatorios dic 2026
-    └── migration-d1-email-restriction.sql # D1 restringido por correo
+    └── migration-d1-email-restriction.sql # D1/D7/RMU4 restringidos por correo
 ```
 
 ## Configuración desde cero (para otro desarrollador)

@@ -1,21 +1,22 @@
 -- ============================================================================
--- OIM CR - Desk Booking | Restricción del escritorio D1
+-- OIM CR - Desk Booking | Restricción de escritorios por correo
 -- Ejecutar en: Supabase Dashboard -> SQL Editor -> New query
 -- Seguro de re-ejecutar.
---   D1 -> solo administradores, William (wrojas@iom.int),
---         Sandro (samejia@iom.int) y Rodolfo (rjenkins@iom.int).
--- A diferencia de D7/RMU4, la regla también aplica cuando un admin reserva
--- "en nombre de" alguien.
+--   D1   -> solo administradores, William (wrojas@iom.int),
+--           Rodolfo (rjenkins@iom.int) y Sandro (samejia@iom.int)
+--   D7   -> solo administradores
+--   RMU4 -> solo administradores y gpoulson@iom.int
+-- Los administradores pueden asignar cualquiera de los tres "en nombre de"
+-- cualquier persona desde el panel: la inserción la hace su sesión de admin.
 -- ============================================================================
 
--- 1. Asegurar que D1 exista (si ya existe con otra capitalización se respeta).
+-- 1. Asegurar que D1 exista, con nombre exacto y activo.
 insert into public.desks (nombre, zona, pos_x, pos_y)
 select 'D1', 'Área común', 100, 100
 where not exists (
     select 1 from public.desks where lower(trim(nombre)) = 'd1'
 );
 
--- Si ya existía con otra capitalización o desactivado, se normaliza y activa.
 update public.desks
    set nombre = 'D1', activo = true
  where lower(trim(nombre)) = 'd1'
@@ -44,16 +45,29 @@ as $$
                   and au.activo = true
             )
         when 'd7' then
-            lower(trim(p_email)) in ('acalvo@iom.int', 'jleiba@iom.int')
+            exists (
+                select 1
+                from public.allowed_users au
+                where lower(trim(au.email)) = lower(trim(p_email))
+                  and au.rol = 'admin'
+                  and au.activo = true
+            )
         when 'rmu4' then
-            lower(trim(p_email)) in ('acalvo@iom.int', 'jleiba@iom.int', 'gpoulson@iom.int')
+            lower(trim(p_email)) = 'gpoulson@iom.int'
+            or exists (
+                select 1
+                from public.allowed_users au
+                where lower(trim(au.email)) = lower(trim(p_email))
+                  and au.rol = 'admin'
+                  and au.activo = true
+            )
         else true
     end;
 $$;
 
 revoke all on function public.desk_allows_email(uuid, text) from public;
 
--- 3. Trigger: se omite para D7/RMU4 cuando inserta un admin; D1 se valida siempre.
+-- 3. Trigger: los admins pueden reservar/asignar cualquier escritorio; el resto se valida.
 create or replace function public.enforce_desk_email_restriction()
 returns trigger
 language plpgsql
@@ -61,13 +75,7 @@ security definer
 set search_path = public
 as $$
 begin
-    if public.is_admin()
-       and coalesce(lower(trim((
-           select d.nombre
-           from public.desks d
-           where d.id = NEW.desk_id
-       ))), '') <> 'd1'
-    then
+    if public.is_admin() then
         return NEW;
     end if;
 
@@ -90,12 +98,29 @@ create trigger enforce_desk_email_restriction
 -- ============================================================================
 -- LISTO. Verificación:
 --   select id, nombre, activo from public.desks where lower(trim(nombre)) = 'd1';
---   select public.desk_allows_email(
---     (select id from public.desks where lower(trim(nombre)) = 'd1'),
---     'wrojas@iom.int'
---   ) as william,
---   public.desk_allows_email(
---     (select id from public.desks where lower(trim(nombre)) = 'd1'),
---     'otro@iom.int'
---   ) as otro;
+--   select
+--     public.desk_allows_email(
+--       (select id from public.desks where lower(trim(nombre)) = 'd1'),
+--       'wrojas@iom.int'
+--     ) as d1_william,
+--     public.desk_allows_email(
+--       (select id from public.desks where lower(trim(nombre)) = 'd1'),
+--       'otro@iom.int'
+--     ) as d1_otro,
+--     public.desk_allows_email(
+--       (select id from public.desks where lower(trim(nombre)) = 'd7'),
+--       'jleiba@iom.int'
+--     ) as d7_admin,
+--     public.desk_allows_email(
+--       (select id from public.desks where lower(trim(nombre)) = 'd7'),
+--       'otro@iom.int'
+--     ) as d7_otro,
+--     public.desk_allows_email(
+--       (select id from public.desks where lower(trim(nombre)) = 'rmu4'),
+--       'gpoulson@iom.int'
+--     ) as rmu4_gpoulson,
+--     public.desk_allows_email(
+--       (select id from public.desks where lower(trim(nombre)) = 'rmu4'),
+--       'otro@iom.int'
+--     ) as rmu4_otro;
 -- ============================================================================

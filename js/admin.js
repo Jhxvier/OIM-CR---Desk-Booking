@@ -41,19 +41,6 @@
   let allUsers = [];
   let pendingConfirm = null;
 
-  // D1 es el único escritorio cuya restricción también aplica cuando un admin
-  // reserva "en nombre de": solo administradores, William, Sandro y Rodolfo.
-  const D1_EMAILS = ['wrojas@iom.int', 'rjenkins@iom.int', 'samejia@iom.int'];
-
-  const emailNormalizadoAdmin = (value) =>
-    String(value || '').toLowerCase().trim();
-
-  function puedeReservarD1(desk, beneficiario) {
-    if (emailNormalizadoAdmin(desk?.nombre) !== 'd1') return true;
-    if (beneficiario?.rol === 'admin') return true;
-    return D1_EMAILS.includes(emailNormalizadoAdmin(beneficiario?.email));
-  }
-
   const toISODate = (d) => {
     const p = (n) => String(n).padStart(2, '0');
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
@@ -249,12 +236,6 @@
 
     $('btn-admin-reservar').addEventListener('click', openReservarModal);
     $('btn-confirm-reservar').addEventListener('click', confirmReserva);
-    $('reservar-user').addEventListener('change', () => {
-      $('reservar-desk').innerHTML =
-        '<option value="">Selecciona primero un día</option>';
-      $('reservar-desk-msg').textContent = '';
-      if (reservarFecha) cargarDesksDisponibles(reservarFecha);
-    });
 
     await loadDesks();
     await loadUsers();
@@ -1160,24 +1141,13 @@
       return;
     }
 
-    const email = $('reservar-user').value;
-    const beneficiario = allUsers.find((u) => u.email === email);
     const takenDeskIds = new Set((data || []).map((r) => r.desk_id));
-    const libres = allDesks.filter(
-      (d) => d.activo && !takenDeskIds.has(d.id) && puedeReservarD1(d, beneficiario)
-    );
-    const hayD1 = allDesks.some(
-      (d) => d.activo && !takenDeskIds.has(d.id) && emailNormalizadoAdmin(d.nombre) === 'd1'
-    );
+    const libres = allDesks.filter((d) => d.activo && !takenDeskIds.has(d.id));
     const [, m, d] = fecha.split('-');
 
     if (!libres.length) {
       deskSelect.innerHTML = '<option value="">No hay escritorios disponibles</option>';
-      info.textContent = !email
-        ? 'Selecciona un usuario para ver los escritorios disponibles.'
-        : hayD1
-          ? `No hay escritorios disponibles para ${beneficiario?.nombre || 'ese usuario'} el ${d}/${m}.`
-          : `Todos los escritorios están reservados para el ${d}/${m}.`;
+      info.textContent = `Todos los escritorios están reservados para el ${d}/${m}.`;
       return;
     }
 
@@ -1188,9 +1158,7 @@
       opt.textContent = `${desk.nombre} (${desk.zona})`;
       deskSelect.appendChild(opt);
     });
-    info.textContent = !email && hayD1
-      ? `${libres.length} disponible(s) para el ${d}/${m}. Selecciona un usuario para ver D1.`
-      : `${libres.length} disponible(s) para el ${d}/${m}. Los ocupados no aparecen.`;
+    info.textContent = `${libres.length} disponible(s) para el ${d}/${m}. Los ocupados no aparecen.`;
   }
 
   function renderReservarSemanas() {
@@ -1342,14 +1310,6 @@
       return;
     }
 
-    const desk = allDesks.find((d) => d.id === deskId);
-    if (!desk || !puedeReservarD1(desk, selectedUser)) {
-      msg.className = 'alert alert-danger mb-0';
-      msg.textContent =
-        'D1 solo puede reservarse para administradores, William, Sandro o Rodolfo.';
-      return;
-    }
-
     const esp = specialDayFor(fecha);
     if (esp?.tipo === 'obligatorio') {
       msg.className = 'alert alert-danger mb-0';
@@ -1413,9 +1373,7 @@
           ? 'Ese usuario ya tiene una reserva ese día.'
           : error.message.includes('Reservas solo están abiertas')
             ? 'Solo se puede reservar para el mes actual. A partir del día 25 se habilita el mes siguiente.'
-            : error.message.includes('no está disponible para este correo')
-              ? `${desk.nombre} no está disponible para ${selectedUser.nombre}.`
-              : error.message;
+            : error.message;
       return;
     }
 

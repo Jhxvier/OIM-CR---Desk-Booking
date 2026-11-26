@@ -28,8 +28,9 @@
   // (el texto visible es D1 / D7 / RMU4).
   const DESK_EMAIL_RESTRICTIONS = {
     d1: ['wrojas@iom.int', 'rjenkins@iom.int', 'samejia@iom.int'],
-    d7: ['acalvo@iom.int', 'jleiba@iom.int'],
-    rmu4: ['acalvo@iom.int', 'jleiba@iom.int', 'gpoulson@iom.int']
+    // D7 solo lo pueden usar los administradores (comprobado por rol).
+    d7: [],
+    rmu4: ['gpoulson@iom.int']
   };
 
   function emailNormalizado(value) {
@@ -41,11 +42,11 @@
   }
 
   function usuarioPuedeReservarDesk(desk) {
-    const nombre = emailNormalizado(desk?.nombre);
-    // D1 también lo pueden usar los administradores, sin importar su correo.
-    if (nombre === 'd1' && profile?.rol === 'admin') return true;
     const permitidos = correosPermitidosParaDesk(desk);
     if (!permitidos) return true;
+    // Los administradores pueden reservar cualquier escritorio restringido
+    // para sí mismos; el rojo "ocupado" es solo para usuarios sin acceso.
+    if (profile?.rol === 'admin') return true;
     return permitidos.includes(emailNormalizado(user?.email));
   }
 

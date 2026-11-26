@@ -3,18 +3,16 @@
 -- Ejecutar en: Supabase Dashboard -> SQL Editor -> New query
 -- Seguro de re-ejecutar.
 --   D1   -> solo administradores, wrojas@iom.int, rjenkins@iom.int y samejia@iom.int
---           (también aplica cuando un admin reserva "en nombre de")
---   D7   -> reserva propia solo de acalvo@iom.int y jleiba@iom.int
---   RMU4 -> reserva propia solo de acalvo@iom.int, jleiba@iom.int y gpoulson@iom.int
+--   D7   -> solo administradores
+--   RMU4 -> solo administradores y gpoulson@iom.int
 -- La app muestra estos escritorios en rojo (ocupado, sin nombre) al resto de
--- usuarios. Este trigger evita que se puedan reservar insertando directamente.
--- En D7/RMU4 los administradores pueden reservar "en nombre de" cualquier
--- persona; en D1 no, porque es un puesto asignado a personas específicas.
+-- usuarios. Los administradores pueden asignar cualquiera de ellos "en nombre
+-- de" cualquier persona desde el panel.
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
 -- 1. Asegurar que los escritorios existan. Si ya existen (aunque tengan otra
---    capitalización), se dejan intactos.
+--    capitalización), se normalizan y activan.
 -- ----------------------------------------------------------------------------
 insert into public.desks (nombre, zona, pos_x, pos_y)
 select 'D1', 'Área común', 100, 100
@@ -33,6 +31,21 @@ select 'RMU4', 'Sala RMU', 450, 640
 where not exists (
     select 1 from public.desks where lower(trim(nombre)) = 'rmu4'
 );
+
+update public.desks
+   set nombre = 'D1', activo = true
+ where lower(trim(nombre)) = 'd1'
+   and (nombre <> 'D1' or activo is distinct from true);
+
+update public.desks
+   set nombre = 'D7', activo = true
+ where lower(trim(nombre)) = 'd7'
+   and (nombre <> 'D7' or activo is distinct from true);
+
+update public.desks
+   set nombre = 'RMU4', activo = true
+ where lower(trim(nombre)) = 'rmu4'
+   and (nombre <> 'RMU4' or activo is distinct from true);
 
 -- ----------------------------------------------------------------------------
 -- 2. Regla de acceso por correo (comparación sin mayúsculas ni espacios).
@@ -59,9 +72,22 @@ as $$
                   and au.activo = true
             )
         when 'd7' then
-            lower(trim(p_email)) in ('acalvo@iom.int', 'jleiba@iom.int')
+            exists (
+                select 1
+                from public.allowed_users au
+                where lower(trim(au.email)) = lower(trim(p_email))
+                  and au.rol = 'admin'
+                  and au.activo = true
+            )
         when 'rmu4' then
-            lower(trim(p_email)) in ('acalvo@iom.int', 'jleiba@iom.int', 'gpoulson@iom.int')
+            lower(trim(p_email)) = 'gpoulson@iom.int'
+            or exists (
+                select 1
+                from public.allowed_users au
+                where lower(trim(au.email)) = lower(trim(p_email))
+                  and au.rol = 'admin'
+                  and au.activo = true
+            )
         else true
     end;
 $$;
@@ -69,9 +95,8 @@ $$;
 revoke all on function public.desk_allows_email(uuid, text) from public;
 
 -- ----------------------------------------------------------------------------
--- 3. Trigger: valida la reserva por user_email. Si la inserción viene de un
---    admin, se omite la restricción salvo en D1, donde el beneficiario también
---    debe estar autorizado.
+-- 3. Trigger: valida el correo del beneficiario cuando inserta un no-admin.
+--    Los admins pueden reservar/asignar cualquier escritorio sin restricción.
 -- ----------------------------------------------------------------------------
 create or replace function public.enforce_desk_email_restriction()
 returns trigger
@@ -80,15 +105,7 @@ security definer
 set search_path = public
 as $$
 begin
-    -- En D7/RMU4 un admin puede disponer del espacio a nombre de cualquiera.
-    -- En D1 NO: la regla también aplica al beneficiario de la reserva.
-    if public.is_admin()
-       and coalesce(lower(trim((
-           select d.nombre
-           from public.desks d
-           where d.id = NEW.desk_id
-       ))), '') <> 'd1'
-    then
+    if public.is_admin() then
         return NEW;
     end if;
 
@@ -109,5 +126,5 @@ create trigger enforce_desk_email_restriction
   for each row execute function public.enforce_desk_email_restriction();
 
 -- ============================================================================
--- LISTO. D7/RMU4 se omiten cuando reserva un admin; D1 valida siempre.
+-- LISTO. D1/D7/RMU4 se omiten cuando reserva un admin; el resto se valida.
 -- ============================================================================
