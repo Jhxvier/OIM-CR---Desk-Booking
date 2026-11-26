@@ -389,6 +389,8 @@ create trigger enforce_mes_reserva
   for each row execute function public.check_mes_reserva_abierto();
 
 insert into public.dias_especiales (fecha, tipo, descripcion, creado_por) values
+    ('2026-12-01', 'obligatorio', 'Abolición del Ejército', 'migracion'),
+    ('2026-12-25', 'obligatorio', 'Día de Navidad', 'migracion'),
     ('2027-01-01', 'obligatorio', 'Año Nuevo', 'migracion'),
     ('2027-03-09', 'obligatorio', 'Eid al-Fitr', 'migracion'),
     ('2027-03-25', 'obligatorio', 'Jueves Santo', 'migracion'),

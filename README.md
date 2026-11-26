@@ -24,6 +24,7 @@ Sistema interno de reserva de escritorios de oficina para la **Organización Int
   - **Feriados obligatorios**: se muestran en rojo rayado, no se pueden seleccionar y están bloqueados también en la BD.
   - **Días flotantes**: se muestran en amarillo y se pueden reservar normalmente.
   - Ambos se gestionan desde el panel admin (alta individual, carga masiva y borrado).
+  - Diciembre 2026: **01 Abolición del Ejército** y **25 Día de Navidad** como feriados obligatorios.
 - **Límite de 1 reserva por día por correo**: aplica también a las reservas creadas por un admin a nombre de otra persona. Personas distintas pueden reservar el mismo día.
 - **Escritorios restringidos por correo**:
   - `D7`: solo `acalvo@iom.int` y `jleiba@iom.int`.
@@ -91,7 +92,8 @@ Sistema interno de reserva de escritorios de oficina para la **Organización Int
     ├── migration-admin-reservations.sql   # ID del beneficiario y límite por admin
     ├── migration-month-window.sql         # Ventana de reservas por mes
     ├── migration-desk-email-restrictions.sql # D7 y RMU4 restringidos por correo
-    └── migration-rmu4-uppercase.sql         # Mostrar RMU4 en mayúsculas
+    ├── migration-rmu4-uppercase.sql         # Mostrar RMU4 en mayúsculas
+    └── migration-special-days-2026-december.sql # Feriados obligatorios dic 2026
 ```
 
 ## Configuración desde cero (para otro desarrollador)
@@ -106,6 +108,7 @@ Sistema interno de reserva de escritorios de oficina para la **Organización Int
    4. `migration-month-window.sql`
    5. `migration-desk-email-restrictions.sql`
    6. `migration-rmu4-uppercase.sql`
+   7. `migration-special-days-2026-december.sql`
 5. En **Authentication → Providers**, habilita email y desactiva la confirmación de registro (SMTP configurado para envío de códigos desde `ictcostaricasupport@gmail.com`).
 6. En **Authentication → URL Configuration**: Site URL y Redirect URLs deben apuntar tanto a `http://127.0.0.1:5500` (desarrollo) como a la URL de GitHub Pages (producción).
 7. La anon key es pública por diseño: la seguridad queda cubierta por las políticas RLS.
