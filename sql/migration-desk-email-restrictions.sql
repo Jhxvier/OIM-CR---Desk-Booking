@@ -2,18 +2,26 @@
 -- OIM CR - Desk Booking | Restricción de escritorios por correo
 -- Ejecutar en: Supabase Dashboard -> SQL Editor -> New query
 -- Seguro de re-ejecutar.
+--   D1   -> solo administradores, wrojas@iom.int, rjenkins@iom.int y samejia@iom.int
+--           (también aplica cuando un admin reserva "en nombre de")
 --   D7   -> reserva propia solo de acalvo@iom.int y jleiba@iom.int
 --   RMU4 -> reserva propia solo de acalvo@iom.int, jleiba@iom.int y gpoulson@iom.int
 -- La app muestra estos escritorios en rojo (ocupado, sin nombre) al resto de
 -- usuarios. Este trigger evita que se puedan reservar insertando directamente.
--- Los administradores pueden reservarlos "en nombre de" cualquier persona,
--- porque la sesión que inserta es la del admin.
+-- En D7/RMU4 los administradores pueden reservar "en nombre de" cualquier
+-- persona; en D1 no, porque es un puesto asignado a personas específicas.
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
 -- 1. Asegurar que los escritorios existan. Si ya existen (aunque tengan otra
 --    capitalización), se dejan intactos.
 -- ----------------------------------------------------------------------------
+insert into public.desks (nombre, zona, pos_x, pos_y)
+select 'D1', 'Área común', 100, 100
+where not exists (
+    select 1 from public.desks where lower(trim(nombre)) = 'd1'
+);
+
 insert into public.desks (nombre, zona, pos_x, pos_y)
 select 'D7', 'Área común', 700, 100
 where not exists (
@@ -41,6 +49,15 @@ as $$
         from public.desks d
         where d.id = p_desk_id
     )))
+        when 'd1' then
+            lower(trim(p_email)) in ('wrojas@iom.int', 'rjenkins@iom.int', 'samejia@iom.int')
+            or exists (
+                select 1
+                from public.allowed_users au
+                where lower(trim(au.email)) = lower(trim(p_email))
+                  and au.rol = 'admin'
+                  and au.activo = true
+            )
         when 'd7' then
             lower(trim(p_email)) in ('acalvo@iom.int', 'jleiba@iom.int')
         when 'rmu4' then
@@ -52,8 +69,9 @@ $$;
 revoke all on function public.desk_allows_email(uuid, text) from public;
 
 -- ----------------------------------------------------------------------------
--- 3. Trigger: valida las reservas propias por user_email. Si la inserción
---    viene de un admin, se permite cualquier beneficiario.
+-- 3. Trigger: valida la reserva por user_email. Si la inserción viene de un
+--    admin, se omite la restricción salvo en D1, donde el beneficiario también
+--    debe estar autorizado.
 -- ----------------------------------------------------------------------------
 create or replace function public.enforce_desk_email_restriction()
 returns trigger
@@ -62,9 +80,15 @@ security definer
 set search_path = public
 as $$
 begin
-    -- Un admin reserva desde el panel "en nombre de" alguien; esa reserva
-    -- representa una disposición del espacio, no una reserva propia.
-    if public.is_admin() then
+    -- En D7/RMU4 un admin puede disponer del espacio a nombre de cualquiera.
+    -- En D1 NO: la regla también aplica al beneficiario de la reserva.
+    if public.is_admin()
+       and coalesce(lower(trim((
+           select d.nombre
+           from public.desks d
+           where d.id = NEW.desk_id
+       ))), '') <> 'd1'
+    then
         return NEW;
     end if;
 
@@ -85,6 +109,5 @@ create trigger enforce_desk_email_restriction
   for each row execute function public.enforce_desk_email_restriction();
 
 -- ============================================================================
--- LISTO. D7 y RMU4 quedan bloqueados en BD para cualquier otro correo,
--- salvo cuando la reserva la crea un admin desde el panel.
+-- LISTO. D7/RMU4 se omiten cuando reserva un admin; D1 valida siempre.
 -- ============================================================================

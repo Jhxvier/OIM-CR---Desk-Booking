@@ -25,8 +25,9 @@
   // Escritorios con acceso restringido por correo. La interfaz los muestra
   // como ocupados (sin nombre) a quien no está en la lista; la BD lo valida.
   // Las claves van en minúsculas porque se comparan con el nombre normalizado
-  // (el texto visible es D7 / RMU4).
+  // (el texto visible es D1 / D7 / RMU4).
   const DESK_EMAIL_RESTRICTIONS = {
+    d1: ['wrojas@iom.int', 'rjenkins@iom.int', 'samejia@iom.int'],
     d7: ['acalvo@iom.int', 'jleiba@iom.int'],
     rmu4: ['acalvo@iom.int', 'jleiba@iom.int', 'gpoulson@iom.int']
   };
@@ -40,6 +41,9 @@
   }
 
   function usuarioPuedeReservarDesk(desk) {
+    const nombre = emailNormalizado(desk?.nombre);
+    // D1 también lo pueden usar los administradores, sin importar su correo.
+    if (nombre === 'd1' && profile?.rol === 'admin') return true;
     const permitidos = correosPermitidosParaDesk(desk);
     if (!permitidos) return true;
     return permitidos.includes(emailNormalizado(user?.email));

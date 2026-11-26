@@ -258,6 +258,7 @@ insert into public.allowed_users (email, nombre, rol) values
 on conflict (email) do nothing;
 
 insert into public.desks (nombre, zona, pos_x, pos_y) values
+    ('D1',   'Área común',  100, 100),
     ('D2',   'Área común',  200, 100),
     ('D3',   'Área común',  300, 100),
     ('D4',   'Área común',  400, 100),
